@@ -38,7 +38,7 @@ spec:
               mountPropagation: HostToContainer
       containers:
         - name: radarr
-          image: lscr.io/linuxserver/radarr@sha256:fc0ae3c50f8128b97e84381903ec8d6845c3a569641cb7117c124376cccb57c1  # 6.4.4.10685-ls323
+          image: lscr.io/linuxserver/radarr@sha256:044788f5508b7f67a3e0368cdd142c77c4d4cd5aec2efaba53e1a68b6b6231e7  # 7.0.3.10918-ls328
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
@@ -70,6 +70,11 @@ spec:
             - name: rdtclient-downloads
               mountPath: /rdtclient-downloads
               mountPropagation: HostToContainer
+          startupProbe:
+            tcpSocket:
+              port: 7878
+            periodSeconds: 10
+            failureThreshold: 120
           readinessProbe:
             tcpSocket:
               port: 7878
@@ -200,7 +205,7 @@ spec:
             failureThreshold: 6
 
         - name: jellyseerr
-          image: ghcr.io/seerr-team/seerr@sha256:d8fab675b55ad293ded98fd71efcfd46054cbad9746534ae1cc4794a88c0b3be  # v3.5.1
+          image: ghcr.io/seerr-team/seerr@sha256:aadee014b40e28cf9aa4928bc9d1183a6eb08f8c44d543cddc9efdcb16549be2  # v3.5.2
           imagePullPolicy: IfNotPresent
           securityContext:
             runAsUser: 1000
