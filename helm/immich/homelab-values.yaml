@@ -1,4 +1,4 @@
-# Native Immich (chart 0.13.1 / app v3.4.1).
+# Native Immich (chart 0.13.1 / app v3.4.2).
 # External-library mount paths are stable asset identifiers; keep them unchanged.
 
 controllers:
@@ -6,7 +6,7 @@ controllers:
     containers:
       main:
         image:
-          tag: v3.4.1
+          tag: v3.4.2
         env:
           TZ: Asia/Kolkata
           REDIS_HOSTNAME: '{{ printf "%s-valkey" .Release.Name }}'
@@ -45,7 +45,7 @@ server:
         main:
           image:
             repository: ghcr.io/immich-app/immich-server
-            tag: v3.4.1@sha256:7c489add298fc2f92cda4c777de6462aa206877e04087b815f62c7664af0b53b  # v3.4.1
+            tag: v3.4.2@sha256:fc880c1bf665b4aab1e74c15e56ab871225989cd546536e6b77e771869af06bd  # v3.4.2
             pullPolicy: IfNotPresent
           env:
             DB_HOSTNAME: immich-postgres-rw
@@ -124,6 +124,7 @@ machine-learning:
         main:
           image:
             repository: ghcr.io/immich-app/immich-machine-learning
+            # Upstream confirms this image works with v3.4.2, which did not publish an OpenVINO build (immich-app/immich#33470).
             tag: v3.4.1-openvino@sha256:97f60b06c5938c326d3ba416bcf24bc94d233f34554c05f3b76336f98ffd5ea9  # v3.4.1-openvino
             pullPolicy: IfNotPresent
           env:
