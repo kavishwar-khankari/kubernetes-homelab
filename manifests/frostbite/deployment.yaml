@@ -36,7 +36,7 @@ spec:
 
       containers:
         - name: frostbite
-          image: coooolkpk/frostbite:5067562
+          image: coooolkpk/frostbite:f97e47a
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8000
