@@ -47,6 +47,8 @@ spec:
               value: "Asia/Kolkata"
             - name: APPRISE_CONFIG_KEY
               value: "frostbite?:title=Frostbite"
+            - name: LIBRARY_SYNC_PRUNE_MISSING
+              value: "false"
 
           envFrom:
             - secretRef:
