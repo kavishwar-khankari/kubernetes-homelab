@@ -4,7 +4,7 @@ metadata:
   name: frostbite
   namespace: frostbite
 spec:
-  replicas: 0
+  replicas: 1
   strategy:
     type: Recreate
   selector:
@@ -36,7 +36,7 @@ spec:
 
       containers:
         - name: frostbite
-          image: coooolkpk/frostbite:f97e47a
+          image: coooolkpk/frostbite:f97e47a@sha256:35d8f9262b75b258414ec4a2f05284682c25c9ca5992ce94386d8c08e39fbac2
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8000
