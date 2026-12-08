@@ -75,6 +75,20 @@ data:
         return report
 
 
+    def plugin_entries(plugins):
+        for entry in sorted(plugins.iterdir()):
+            if entry.name == "configurations" and entry.is_dir() and not entry.is_symlink():
+                continue
+            if entry.name == ".jellyfin-plugin" and not entry.is_symlink():
+                if entry.is_file() and not entry.stat().st_mode & 0o111:
+                    print("Preserving the .jellyfin-plugin marker file", flush=True)
+                    continue
+                if entry.is_dir() and not any(entry.iterdir()):
+                    print("Preserving the empty .jellyfin-plugin marker directory", flush=True)
+                    continue
+            yield entry
+
+
     def prepare(config, state, packages):
         plugins = config / "data/plugins"
         task_config = config / UPDATE_TASK
@@ -85,9 +99,7 @@ data:
         approved = {package["guid"] for package in packages} | DISABLED_PLUGINS
         seen = set()
         moves = []
-        for folder in sorted(plugins.iterdir()):
-            if folder.name == "configurations":
-                continue
+        for folder in plugin_entries(plugins):
             if folder.is_symlink() or not folder.is_dir() or not (folder / "meta.json").is_file():
                 raise RuntimeError(f"Unrecognized path in plugin directory: {folder.name}")
             meta = json.loads((folder / "meta.json").read_text())
@@ -173,7 +185,7 @@ data:
             raise RuntimeError("Offline audit/quarantine has not finished")
         if json.loads((config / UPDATE_TASK).read_text()) != []:
             raise RuntimeError("Automatic plugin update triggers are not paused")
-        if set(entry.name for entry in plugins.iterdir()) != {"configurations"}:
+        if not (plugins / "configurations").is_dir() or list(plugin_entries(plugins)):
             raise RuntimeError("Plugin directory is not in the expected core-only state")
         if len({package["guid"] for package in packages}) != 19:
             raise RuntimeError("Incomplete or duplicate plugin lock list")
