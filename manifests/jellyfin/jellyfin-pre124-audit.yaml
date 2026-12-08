@@ -1,7 +1,7 @@
 apiVersion: batch/v1
 kind: Job
 metadata:
-  name: jellyfin-pre124-audit-20261208-r2
+  name: jellyfin-pre124-audit-20261208-r3
   namespace: jellyfin
 spec:
   backoffLimit: 0
@@ -17,6 +17,7 @@ spec:
             allowPrivilegeEscalation: false
             capabilities:
               drop: [ALL]
+              add: [DAC_OVERRIDE]
           resources:
             requests:
               ephemeral-storage: 1Gi

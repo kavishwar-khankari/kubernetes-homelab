@@ -92,14 +92,20 @@ data:
     def prepare(config, state, packages):
         plugins = config / "data/plugins"
         task_config = config / UPDATE_TASK
+        quarantine = state / "old-plugins"
         if plugins.is_symlink() or not plugins.is_dir() or not (plugins / "configurations").is_dir():
             raise RuntimeError("Unexpected Jellyfin plugin directory layout")
         if not task_config.parent.is_dir() or task_config.parent.is_symlink() or task_config.is_symlink():
             raise RuntimeError("Unexpected scheduled-task config layout")
+        resuming = state.exists()
+        if resuming and ((state / "prepared").exists() or not (state / "audit.json").is_file()
+                         or not quarantine.is_dir() or quarantine.is_symlink()):
+            raise RuntimeError("Existing preparation state needs manual review")
         approved = {package["guid"] for package in packages} | DISABLED_PLUGINS
         seen = set()
-        moves = []
-        for folder in plugin_entries(plugins):
+        moves = list(plugin_entries(plugins))
+        old = sorted(quarantine.iterdir()) if resuming else []
+        for folder in moves + old:
             if folder.is_symlink() or not folder.is_dir() or not (folder / "meta.json").is_file():
                 raise RuntimeError(f"Unrecognized path in plugin directory: {folder.name}")
             meta = json.loads((folder / "meta.json").read_text())
@@ -107,23 +113,30 @@ data:
             if guid not in approved:
                 raise RuntimeError(f"Unreviewed installed plugin: {folder.name}")
             seen.add(guid)
-            moves.append(folder)
         if seen != approved:
             raise RuntimeError("Installed plugin inventory differs from the reviewed 23 GUIDs")
+        names = sorted(folder.name for folder in moves + old)
+        if len(set(names)) != len(names):
+            raise RuntimeError("Duplicate active and quarantined plugin directories")
         report = offline_database_report(config)
         print(json.dumps(report), flush=True)
 
-        state.mkdir(mode=0o700, parents=True)
-        quarantine = state / "old-plugins"
-        quarantine.mkdir(mode=0o700)
-        existed = task_config.exists()
-        if existed:
-            shutil.copy2(task_config, state / "update-plugins-trigger.js")
-        (state / "audit.json").write_text(json.dumps({
-            "databases": report,
-            "oldDirectories": [folder.name for folder in moves],
-            "hadUpdateTrigger": existed,
-        }, indent=2))
+        if resuming:
+            recorded = json.loads((state / "audit.json").read_text())
+            if sorted(recorded["oldDirectories"]) != names or recorded["databases"] != report:
+                raise RuntimeError("DB or plugin inventory changed since the first audit")
+            print(f"Resuming preparation with {len(old)} folders already quarantined", flush=True)
+        else:
+            state.mkdir(mode=0o700, parents=True)
+            quarantine.mkdir(mode=0o700)
+            existed = task_config.exists()
+            if existed:
+                shutil.copy2(task_config, state / "update-plugins-trigger.js")
+            (state / "audit.json").write_text(json.dumps({
+                "databases": report,
+                "oldDirectories": names,
+                "hadUpdateTrigger": existed,
+            }, indent=2))
         temp_trigger = task_config.with_suffix(".pre124-tmp")
         with temp_trigger.open("x") as stream:
             stream.write("[]\n")
