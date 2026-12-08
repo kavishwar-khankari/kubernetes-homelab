@@ -42,7 +42,13 @@ During the scan, Jellyfin attempted to tombstone the stale folder and descendant
 - Alert on `UNIQUE constraint failed: UserData.ItemId` and `Error while performing a library operation` in Jellyfin logs.
 - Keep the repair backup until the library rescan has been verified.
 - Use targeted `UserData` cleanup with a database backup; do not delete `BaseItems` rows directly.
-- Run a library scan after the repair and verify that new media is indexed. This verification remains pending.
+- Verify both the scheduled-task result and the library operation logs after a scan; `Completed` alone can mask a failed operation.
+
+## Recurrence and upgrade verification — 2026-12-08
+
+- The same `UserData` uniqueness error recurred on 10.11.11 just before the upgrade. The scheduled task still reported `Completed`.
+- After completing a cold Longhorn snapshot and NAS backup, upgraded in place to Jellyfin 12.4 (`12.4ubu2604-ls62`), which includes [the item deletion changes](https://github.com/jellyfin/jellyfin/pull/16062) and [the UserData harmonization migration](https://github.com/jellyfin/jellyfin/pull/18001). No manual SQLite repair was needed.
+- The first full Jellyfin 12.4 library scan completed at 06:41 UTC in 7 minutes 46 seconds. The scan logs showed no `UserData` uniqueness errors, SQLite foreign-key errors, or library operation failures. This verifies the migration scan; continue to watch for recurrence on subsequent scans.
 
 ## Related
 
