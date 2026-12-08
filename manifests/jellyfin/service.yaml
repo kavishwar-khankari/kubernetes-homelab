@@ -11,6 +11,7 @@ spec:
     - IPv6
   selector:
     app: jellyfin
+    homelab.techtronics.top/maintenance: blocked
   ports:
     - name: http
       port: 8096
