@@ -4,9 +4,9 @@ metadata:
   name: jellyfin
   namespace: jellyfin
   annotations:
-    homelab.techtronics.top/rollback-jellyfin-image: "lscr.io/linuxserver/jellyfin@sha256:ed5dc797d12089271e0e61a740cbf9626c4e513400ca2d96c54d35500eeb907c"
+    homelab.techtronics.top/rollback-jellyfin-image: "lscr.io/linuxserver/jellyfin@sha256:96d21c396f46f10578931c2941e3f2789f7087b5ab0e166afedf29e7385c6aa7"
 spec:
-  replicas: 0
+  replicas: 1
   strategy:
     type: Recreate
   selector:
@@ -26,7 +26,7 @@ spec:
 
       containers:
       - name: jellyfin
-        image: lscr.io/linuxserver/jellyfin@sha256:96d21c396f46f10578931c2941e3f2789f7087b5ab0e166afedf29e7385c6aa7  # 10.11.11
+        image: lscr.io/linuxserver/jellyfin@sha256:9f26191bf81291cc4b5daf8459813b28bbeec8f3ded052d0c17cba892b261f6d  # 12.4ubu2604-ls62
         imagePullPolicy: IfNotPresent
         ports:
         - name: http
@@ -37,7 +37,8 @@ spec:
             port: 8096
             scheme: HTTP
           periodSeconds: 10
-          failureThreshold: 150
+          timeoutSeconds: 5
+          failureThreshold: 540
         readinessProbe:
           httpGet:
             path: /health
