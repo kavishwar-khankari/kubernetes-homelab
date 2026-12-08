@@ -1,0 +1,27 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: jellyfin-pre124-catalogue-inspector
+  namespace: frostbite
+spec:
+  automountServiceAccountToken: false
+  restartPolicy: Never
+  containers:
+    - name: inspector
+      image: coooolkpk/frostbite@sha256:e6437c0cbb14b360fe2e1b7cdc4b66bfe3e359744c3b114e47b0affd9ef8f783 # 5067562
+      command: [sleep, infinity]
+      env:
+        - name: DATABASE_URL
+          valueFrom:
+            secretKeyRef:
+              name: frostbite-secrets
+              key: DATABASE_URL
+        - name: PGOPTIONS
+          value: "-c default_transaction_read_only=on"
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        capabilities:
+          drop: [ALL]
