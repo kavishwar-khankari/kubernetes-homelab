@@ -1,0 +1,27 @@
+apiVersion: longhorn.io/v1beta2
+kind: Backup
+metadata:
+  name: backup-f6c207921dc680ce
+  namespace: longhorn-system
+  labels:
+    backup-target: default
+    backup-volume: pvc-0a554297-13b5-4708-a62c-1eb0386a73a5
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+spec:
+  snapshotName: jellyfin-config-pre124-20261208
+  backupMode: incremental
+---
+apiVersion: longhorn.io/v1beta2
+kind: Backup
+metadata:
+  name: backup-462ede7d3ec6ce0d
+  namespace: longhorn-system
+  labels:
+    backup-target: default
+    backup-volume: pvc-c680791b-ccd9-4d5b-bc65-469ce086350a
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+spec:
+  snapshotName: meili-data-pre124-20261208
+  backupMode: incremental
