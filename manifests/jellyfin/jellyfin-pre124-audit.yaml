@@ -1,0 +1,42 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: jellyfin-pre124-audit-20261208
+  namespace: jellyfin
+spec:
+  backoffLimit: 0
+  template:
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      containers:
+        - name: maintenance
+          image: python@sha256:f0fa218d5b06f9b9235024fa061cde2cb141f726de52134471053d2d9b5324a3 # 3.13-slim-bookworm
+          command: [python, -B, -u, /maintenance/migrate.py, prepare]
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests:
+              ephemeral-storage: 1Gi
+            limits:
+              ephemeral-storage: 3Gi
+          volumeMounts:
+            - name: config
+              mountPath: /config
+            - name: maintenance
+              mountPath: /maintenance
+              readOnly: true
+            - name: scratch
+              mountPath: /tmp
+      volumes:
+        - name: config
+          persistentVolumeClaim:
+            claimName: jellyfin-config
+        - name: maintenance
+          configMap:
+            name: jellyfin-pre124-tools-20261208
+        - name: scratch
+          emptyDir:
+            sizeLimit: 3Gi
