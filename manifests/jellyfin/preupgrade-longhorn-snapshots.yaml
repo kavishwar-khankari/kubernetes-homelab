@@ -1,0 +1,21 @@
+apiVersion: longhorn.io/v1beta2
+kind: Snapshot
+metadata:
+  name: jellyfin-config-pre124-20261208
+  namespace: longhorn-system
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+spec:
+  volume: pvc-0a554297-13b5-4708-a62c-1eb0386a73a5
+  createSnapshot: true
+---
+apiVersion: longhorn.io/v1beta2
+kind: Snapshot
+metadata:
+  name: meili-data-pre124-20261208
+  namespace: longhorn-system
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+spec:
+  volume: pvc-c680791b-ccd9-4d5b-bc65-469ce086350a
+  createSnapshot: true
