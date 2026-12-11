@@ -59,6 +59,6 @@ spec:
     app: minecraft-server
   ports:
     - port: 25565
-      targetPort: 25565
+      targetPort: 25566  # Match the Crafty-managed server used by Tailscale Serve.
       name: minecraft
       protocol: TCP
