@@ -18,11 +18,6 @@ controller:
   electionID: private-ingress-nginx-leader
   kind: Deployment
   replicaCount: 2
-  updateStrategy:
-    type: RollingUpdate
-    rollingUpdate:
-      # The old revision's anti-affinity blocks a replacement on the same node.
-      maxUnavailable: 1
   minAvailable: 1
   hostNetwork: false
   hostPort:

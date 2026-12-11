@@ -56,6 +56,16 @@
 - [ ] Document the accepted trade-off: with only `k3s-node-3` eligible, if node-3 is down the VIP is not announced at all (no L2 failover).
 - [ ] Consider the alternative invariant: make `dev-vm` the only Tailscale subnet router, since it can never be a MetalLB announcer.
 
+## 2026-12-11 follow-up: subnet router dropped traffic before it reached the VIP announcer
+
+Homepage and Sonarr timed out from the Vivobook over Tailscale and returned HTTP 200 over direct Wi-Fi. MetalLB still announced `192.168.0.43` from `k3s-node-3`, and the router's ARP entry was healthy. The Vivobook used `k3s-node-2-ts`; on node 2, kube-proxy's `has no local endpoints` rule for `192.168.0.43:443` counted three dropped packets during a single failed request.
+
+The private ingress Service uses `externalTrafficPolicy: Local`. The controller Deployment still required `metallb-announce=true`, so only node 3 could host it after the November label change. Required pod anti-affinity left its second replica Pending.
+
+Commit `7323887` decoupled controller placement from the MetalLB label. The two replicas now spread across `k3s-node-2` and `k3s-node-3`, and anti-affinity applies within each Deployment revision. MetalLB still announces the VIP only from node 3, and the Service still uses `Local`. The initial rollout allowed one unavailable replica so the old node 3 pod could terminate. Its replacement waited for a scheduler retry, interrupting direct LAN access for about five minutes. The temporary rollout setting was then removed.
+
+Both endpoints were ready after rollout. Homepage and Sonarr returned HTTP 200 from the Vivobook through `k3s-node-2-ts` and from the LAN. Node 1 still has no private ingress endpoint, so this does not cover Tailscale failover to `k3s-node-1-ts`.
+
 ## Related
 
 - [016](./016-private-ingress-404-tailscale-subnet-router-path.md) — previous private-ingress failure over a Tailscale subnet-router path (stale `ubuntu-lxc` router), different root cause.
