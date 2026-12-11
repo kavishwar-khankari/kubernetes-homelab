@@ -18,6 +18,8 @@ controller:
   electionID: private-ingress-nginx-leader
   kind: Deployment
   replicaCount: 2
+  # The chart renders zero, which Kubernetes omits and Argo CD flags as drift.
+  minReadySeconds: 1
   minAvailable: 1
   hostNetwork: false
   hostPort:
