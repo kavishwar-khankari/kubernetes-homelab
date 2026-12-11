@@ -18,6 +18,11 @@ controller:
   electionID: private-ingress-nginx-leader
   kind: Deployment
   replicaCount: 2
+  updateStrategy:
+    type: RollingUpdate
+    rollingUpdate:
+      # The old revision's anti-affinity blocks a replacement on the same node.
+      maxUnavailable: 1
   minAvailable: 1
   hostNetwork: false
   hostPort:
@@ -33,10 +38,12 @@ controller:
       requiredDuringSchedulingIgnoredDuringExecution:
         nodeSelectorTerms:
           - matchExpressions:
-              - key: metallb-announce
+              # Node 2 needs a local endpoint for Tailscale; node 3 announces the VIP.
+              - key: kubernetes.io/hostname
                 operator: In
                 values:
-                  - "true"
+                  - k3s-node-2
+                  - k3s-node-3
     podAntiAffinity:
       requiredDuringSchedulingIgnoredDuringExecution:
         - labelSelector:
@@ -44,6 +51,8 @@ controller:
               app.kubernetes.io/instance: private-ingress-nginx
               app.kubernetes.io/name: ingress-nginx
               app.kubernetes.io/component: controller
+          matchLabelKeys:
+            - pod-template-hash
           topologyKey: kubernetes.io/hostname
   resources:
     requests:
