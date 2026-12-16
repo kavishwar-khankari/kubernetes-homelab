@@ -17,7 +17,7 @@ spec:
     spec:
       containers:
         - name: openspeedtest
-          image: openspeedtest/latest@sha256:1745e913f596fe98882b286a67751efdae74774e9caa742a4934bb056e8748d2 # latest, 2025-01-09
+          image: openspeedtest/latest@sha256:ba63bc8396e5ea334b58b96d925cd173957649935abb88efc9d8ada112cc45f8 # v2.0.9
           imagePullPolicy: IfNotPresent
           ports:
             - name: http

@@ -136,7 +136,7 @@ spec:
               mountPath: /config
 
         - name: jdownloader2
-          image: jlesage/jdownloader-2@sha256:2619aae2d501abfcaba01862882716840068fcc25b4584b656ff0cc16d76f2c0  # v26.11.1
+          image: jlesage/jdownloader-2@sha256:8b3fbc9871ee3e7bca62fe38432e37fb0d4cacbda7f4cfe24514e0d8ddacda94  # v26.12.1
           imagePullPolicy: IfNotPresent
           ports:
             - name: http

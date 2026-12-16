@@ -4,8 +4,8 @@ name: librespeed
 
 image:
   repository: lscr.io/linuxserver/librespeed
-  tag: "6.3.1"
-  digest: sha256:0f85aac620b60a2566049f95d085fd2b044c720abfe88d1f1e14496ea0496833
+  tag: "6.3.3"
+  digest: sha256:e553495f2bc8f2e20e7b1dd2c73367e4f885a489f685e5df7244bdc4be3496ea
   pullPolicy: IfNotPresent
 
 service:

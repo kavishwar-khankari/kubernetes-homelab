@@ -50,7 +50,7 @@ spec:
               mountPath: /etc/searxng
       containers:
         - name: searxng
-          image: searxng/searxng@sha256:5ed0323b5f5f8701264ef65e239a2bd83cb57098f2b971fa30bf79c06eeae271 # 2026.10.19-81371861f
+          image: searxng/searxng@sha256:dd79ab04f65f3a68b5fcf5530b6fb51958b2e1e965c9e771318571e600fcd5f2 # 2026.12.16-8394d4f5b
           imagePullPolicy: IfNotPresent
           ports:
             - name: http

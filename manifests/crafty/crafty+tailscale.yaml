@@ -58,7 +58,7 @@ spec:
         # Container 1: Crafty Controller 4
         # =====================================================================
         - name: crafty
-          image: registry.gitlab.com/crafty-controller/crafty-4@sha256:166a06f73d8c831fe594550885655fc051546f042fc5ff79f373542fed4f644f  # 4.10.8
+          image: registry.gitlab.com/crafty-controller/crafty-4@sha256:e40accbeeb3e66dea0842c0673484e459eccf021825fb33ad1cd0ef6111ce365  # 4.11.1
           ports:
             - containerPort: 8443
               name: web-ui
