@@ -29,7 +29,7 @@ spec:
         fsGroupChangePolicy: "OnRootMismatch"
       containers:
         - name: dashy
-          image: lissy93/dashy@sha256:81813f4ed4fc18dd57e2e28658c0c7224177dfba976bfcdb276f353f497ee2e3 # 4.10.4
+          image: mirror.gcr.io/lissy93/dashy@sha256:81813f4ed4fc18dd57e2e28658c0c7224177dfba976bfcdb276f353f497ee2e3 # 4.10.4
           imagePullPolicy: IfNotPresent
           ports:
             - name: http

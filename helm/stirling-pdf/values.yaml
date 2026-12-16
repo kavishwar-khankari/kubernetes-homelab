@@ -6,7 +6,7 @@ strategy:
   type: Recreate
 
 image:
-  registry: docker.stirlingpdf.com
+  registry: mirror.gcr.io
   repository: stirlingtools/stirling-pdf
   tag: "3.6.1"
   sha: "50d14668b3354152f5f8ed50be3daef98225cf6266a9531c131f15f580281055"
