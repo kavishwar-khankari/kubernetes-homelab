@@ -63,11 +63,15 @@ test:
 gateway:
   enabled: false
 
-# Right-size the memcached chunks cache for a homelab.
+# The chart adds 20% overhead to each Memcached memory budget.
 chunksCache:
-  allocatedMemory: 2048
-  allocatedCPU: 100m
+  allocatedMemory: 512
+  allocatedCPU: 50m
   defaultValidity: 6h
+
+resultsCache:
+  allocatedMemory: 128
+  allocatedCPU: 25m
 
 # ── Loki config ──
 loki:
