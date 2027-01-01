@@ -62,8 +62,8 @@ spec:
             periodSeconds: 60
           resources:
             requests:
-              memory: 512Mi
-              cpu: 100m
+              memory: 192Mi
+              cpu: 50m
             limits:
               memory: 2Gi
               cpu: "2"

@@ -161,8 +161,8 @@ spec:
             timeoutSeconds: 5
           resources:
             requests:
-              memory: 512Mi
-              cpu: 200m
+              memory: 256Mi
+              cpu: 50m
             limits:
               memory: 1Gi
               cpu: "1"
@@ -186,8 +186,8 @@ spec:
             timeoutSeconds: 5
           resources:
             requests:
-              memory: 512Mi
-              cpu: 200m
+              memory: 320Mi
+              cpu: 75m
             limits:
               memory: 1Gi
               cpu: "1"
