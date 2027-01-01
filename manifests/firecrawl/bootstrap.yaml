@@ -1,0 +1,71 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: bootstrap
+  namespace: firecrawl
+  annotations: {argocd.argoproj.io/sync-wave: "-3"}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: bootstrap
+  namespace: firecrawl
+  annotations: {argocd.argoproj.io/sync-wave: "-3"}
+rules:
+  - apiGroups: [""]
+    resources: [secrets]
+    verbs: [create]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: bootstrap
+  namespace: firecrawl
+  annotations: {argocd.argoproj.io/sync-wave: "-3"}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: bootstrap}
+subjects:
+  - {kind: ServiceAccount, name: bootstrap, namespace: firecrawl}
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: bootstrap
+  namespace: firecrawl
+  annotations: {argocd.argoproj.io/sync-wave: "-2"}
+spec:
+  backoffLimit: 3
+  activeDeadlineSeconds: 300
+  template:
+    metadata:
+      labels: {app: bootstrap}
+    spec:
+      serviceAccountName: bootstrap
+      restartPolicy: Never
+      securityContext: {runAsUser: 1000, runAsNonRoot: true, seccompProfile: {type: RuntimeDefault}}
+      containers:
+        - name: bootstrap
+          image: docker.io/library/node@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f # 24-alpine
+          securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+          resources:
+            requests: {cpu: 10m, memory: 32Mi}
+            limits: {cpu: 250m, memory: 128Mi}
+          env: [{name: TZ, value: Asia/Kolkata}]
+          command:
+            - node
+            - -e
+            - |
+              const fs = require('node:fs'), https = require('node:https');
+              const read = name => fs.readFileSync('/var/run/secrets/kubernetes.io/serviceaccount/'+name,'utf8');
+              const random = () => require('node:crypto').randomBytes(32).toString('hex');
+              const request = https.request({
+                hostname: 'kubernetes.default.svc', ca: read('ca.crt'), method: 'POST',
+                path: '/api/v1/namespaces/firecrawl/secrets',
+                headers: {Authorization:'Bearer '+read('token'), 'Content-Type':'application/json'}
+              }, res => {
+                res.resume();
+                console.log('Create-only bootstrap status:', res.statusCode);
+                if (![201,409].includes(res.statusCode)) process.exitCode = 1;
+              });
+              request.on('error', err => { console.error(err.code); process.exitCode = 1; });
+              request.end(JSON.stringify({apiVersion:'v1', kind:'Secret', metadata:{name:'internal'},
+                immutable:true, stringData:{postgres:random(), rabbit:random(), redis:random(), admin:random()}}));

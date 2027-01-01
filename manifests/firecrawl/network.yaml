@@ -1,0 +1,80 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny
+  namespace: firecrawl
+  annotations: {argocd.argoproj.io/sync-wave: "-3"}
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: firecrawl
+  namespace: firecrawl
+  annotations: {argocd.argoproj.io/sync-wave: "-3"}
+specs:
+  - endpointSelector: {}
+    egress:
+      - toEndpoints:
+          - matchLabels: {k8s:io.kubernetes.pod.namespace: kube-system, k8s:k8s-app: kube-dns}
+        toPorts:
+          - ports: [{port: "53", protocol: UDP}, {port: "53", protocol: TCP}]
+  - endpointSelector:
+      matchLabels: {app: bootstrap}
+    egress:
+      - toEntities: [kube-apiserver]
+        toPorts:
+          - ports: [{port: "6443", protocol: TCP}, {port: "443", protocol: TCP}]
+  - endpointSelector:
+      matchExpressions:
+        - {key: app, operator: In, values: [api, browser]}
+    egress:
+      # Internet IPv4 only. CIDRs do not grant access to cluster identities.
+      - toCIDRSet:
+          - cidr: 0.0.0.0/0
+            except:
+              - 0.0.0.0/8
+              - 10.0.0.0/8
+              - 100.64.0.0/10
+              - 127.0.0.0/8
+              - 169.254.0.0/16
+              - 172.16.0.0/12
+              - 192.0.0.0/24
+              - 192.0.2.0/24
+              - 192.88.99.0/24
+              - 192.168.0.0/16
+              - 198.18.0.0/15
+              - 198.51.100.0/24
+              - 203.0.113.0/24
+              - 224.0.0.0/4
+              - 240.0.0.0/4
+        toPorts:
+          - ports: [{port: "80", protocol: TCP}, {port: "443", protocol: TCP}]
+  - endpointSelector:
+      matchLabels: {app: api}
+    egress:
+      - toEndpoints:
+          - matchLabels: {k8s:io.kubernetes.pod.namespace: searxng, app: searxng}
+        toPorts:
+          - ports: [{port: "8080", protocol: TCP}]
+      - toEndpoints: [{matchLabels: {app: postgres}}]
+        toPorts: [{ports: [{port: "5432", protocol: TCP}]}]
+      - toEndpoints: [{matchLabels: {app: redis}}]
+        toPorts: [{ports: [{port: "6379", protocol: TCP}]}]
+      - toEndpoints: [{matchLabels: {app: rabbit}}]
+        toPorts: [{ports: [{port: "5672", protocol: TCP}]}]
+      - toEndpoints: [{matchLabels: {app: browser}}]
+        toPorts: [{ports: [{port: "3000", protocol: TCP}]}]
+  - endpointSelector:
+      matchExpressions:
+        - {key: app, operator: In, values: [postgres, redis, rabbit, browser]}
+    ingress:
+      - fromEndpoints: [{matchLabels: {app: api}}]
+        toPorts:
+          - ports:
+              - {port: "5432", protocol: TCP}
+              - {port: "6379", protocol: TCP}
+              - {port: "5672", protocol: TCP}
+              - {port: "3000", protocol: TCP}
