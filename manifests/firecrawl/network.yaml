@@ -54,6 +54,14 @@ specs:
           - ports: [{port: "80", protocol: TCP}, {port: "443", protocol: TCP}]
   - endpointSelector:
       matchLabels: {app: api}
+    ingress:
+      - fromEndpoints:
+          - matchLabels:
+              k8s:io.kubernetes.pod.namespace: private-ingress
+              k8s:app.kubernetes.io/name: ingress-nginx
+              k8s:app.kubernetes.io/instance: private-ingress-nginx
+              k8s:app.kubernetes.io/component: controller
+        toPorts: [{ports: [{port: "3002", protocol: TCP}]}]
     egress:
       - toEndpoints:
           - matchLabels: {k8s:io.kubernetes.pod.namespace: searxng, app: searxng}

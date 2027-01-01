@@ -22,7 +22,7 @@ spec:
           env:
             - {name: TZ, value: Asia/Kolkata}
             - {name: ENV, value: local}
-            - {name: HOST, value: "127.0.0.1"}
+            - {name: HOST, value: "0.0.0.0"}
             - {name: PORT, value: "3002"}
             - {name: WORKER_PORT, value: "3005"}
             - {name: NODE_OPTIONS, value: "--dns-result-order=ipv4first"}
