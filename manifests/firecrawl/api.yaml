@@ -1,0 +1,58 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api
+  namespace: firecrawl
+spec:
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: api}}
+  template:
+    metadata:
+      labels: {app: api}
+    spec:
+      nodeSelector: {kubernetes.io/hostname: k3s-node-3}
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      terminationGracePeriodSeconds: 60
+      securityContext: {runAsUser: 1000, runAsNonRoot: true, seccompProfile: {type: RuntimeDefault}}
+      containers:
+        - name: api
+          image: ghcr.io/firecrawl/firecrawl@sha256:7230a10f67b89ddd6455c2495b152c82eb77d19d9133a315379f77996a2018b6 # 2.11.1003
+          securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+          env:
+            - {name: TZ, value: Asia/Kolkata}
+            - {name: ENV, value: local}
+            - {name: HOST, value: "127.0.0.1"}
+            - {name: PORT, value: "3002"}
+            - {name: WORKER_PORT, value: "3005"}
+            - {name: NODE_OPTIONS, value: "--dns-result-order=ipv4first"}
+            - {name: LOGGING_LEVEL, value: warn}
+            - {name: NUQ_WORKER_COUNT, value: "1"}
+            - {name: PDF_EXTRACTION_CONCURRENCY, value: "1"}
+            - {name: HARNESS_STARTUP_TIMEOUT_MS, value: "180000"}
+            - {name: ALLOW_LOCAL_WEBHOOKS, value: "false"}
+            - {name: PLAYWRIGHT_MICROSERVICE_URL, value: "http://browser:3000/scrape"}
+            - {name: SEARXNG_ENDPOINT, value: "http://searxng.searxng.svc.cluster.local:8080"}
+            - {name: POSTGRES_HOST, value: postgres}
+            - name: POSTGRES_PASSWORD
+              valueFrom: {secretKeyRef: {name: internal, key: postgres}}
+            - name: RABBIT_PASSWORD
+              valueFrom: {secretKeyRef: {name: internal, key: rabbit}}
+            - name: REDIS_PASSWORD
+              valueFrom: {secretKeyRef: {name: internal, key: redis}}
+            - name: BULL_AUTH_KEY
+              valueFrom: {secretKeyRef: {name: internal, key: admin}}
+            - {name: NUQ_RABBITMQ_URL, value: "amqp://firecrawl:$(RABBIT_PASSWORD)@rabbit:5672"}
+            - {name: REDIS_URL, value: "redis://:$(REDIS_PASSWORD)@redis:6379"}
+            - {name: REDIS_RATE_LIMIT_URL, value: "$(REDIS_URL)"}
+          resources:
+            requests: {cpu: 1500m, memory: 2560Mi, ephemeral-storage: 256Mi}
+            limits: {cpu: "3", memory: 3584Mi, ephemeral-storage: 2Gi}
+          startupProbe:
+            exec: &health
+              command: [node, -e, "fetch('http://127.0.0.1:3002/health/readiness').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+            timeoutSeconds: 5
+            periodSeconds: 10
+            failureThreshold: 30
+          readinessProbe: {exec: *health, timeoutSeconds: 5, periodSeconds: 30}
+          livenessProbe: {exec: *health, timeoutSeconds: 8, periodSeconds: 60, failureThreshold: 4}

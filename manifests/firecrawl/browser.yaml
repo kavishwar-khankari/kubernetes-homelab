@@ -1,0 +1,47 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: browser
+  namespace: firecrawl
+  annotations: {argocd.argoproj.io/sync-wave: "-1"}
+spec:
+  selector: {app: browser}
+  ports: [{port: 3000}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: browser
+  namespace: firecrawl
+  annotations: {argocd.argoproj.io/sync-wave: "-1"}
+spec:
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: browser}}
+  template:
+    metadata:
+      labels: {app: browser}
+    spec:
+      nodeSelector: {kubernetes.io/hostname: k3s-node-1}
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext: {runAsUser: 1000, runAsNonRoot: true, seccompProfile: {type: RuntimeDefault}}
+      containers:
+        - name: browser
+          image: ghcr.io/firecrawl/playwright-service@sha256:937fd57c1f093a2117d40ce0493bee4c9743ecc37f79564653b67425750903d6 # sha-2728749372ee
+          securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+          env:
+            - {name: TZ, value: Asia/Kolkata}
+            - {name: PORT, value: "3000"}
+            - {name: MAX_CONCURRENT_PAGES, value: "2"}
+            - {name: BLOCK_MEDIA, value: "true"}
+            - {name: ALLOW_LOCAL_WEBHOOKS, value: "false"}
+          resources:
+            requests: {cpu: 250m, memory: 1Gi, ephemeral-storage: 256Mi}
+            limits: {cpu: "2", memory: 2Gi, ephemeral-storage: 2Gi}
+          startupProbe: {tcpSocket: {port: 3000}, failureThreshold: 40, periodSeconds: 5}
+          readinessProbe: {httpGet: {path: /health, port: 3000}, timeoutSeconds: 8, periodSeconds: 30}
+          livenessProbe: {tcpSocket: {port: 3000}, periodSeconds: 30, failureThreshold: 5}
+          volumeMounts:
+            - {name: shm, mountPath: /dev/shm}
+      volumes:
+        - {name: shm, emptyDir: {medium: Memory, sizeLimit: 256Mi}}

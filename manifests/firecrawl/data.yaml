@@ -1,0 +1,145 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres
+  namespace: firecrawl
+  annotations: {argocd.argoproj.io/sync-wave: "-1"}
+spec:
+  selector: {app: postgres}
+  ports: [{port: 5432}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: postgres
+  namespace: firecrawl
+  annotations: {argocd.argoproj.io/sync-wave: "-1"}
+spec:
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: postgres}}
+  template:
+    metadata:
+      labels: {app: postgres}
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      nodeSelector: {kubernetes.io/hostname: k3s-node-2}
+      securityContext: {runAsUser: 999, runAsGroup: 999, fsGroup: 999, runAsNonRoot: true, seccompProfile: {type: RuntimeDefault}}
+      containers:
+        - name: postgres
+          image: ghcr.io/firecrawl/nuq-postgres@sha256:0ffb5652a94d54149a4bb2b1947b54b46aa5ec392f6516169df970a7fd65ff88 # sha-ec940138f15c
+          securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+          env:
+            - {name: TZ, value: Asia/Kolkata}
+            - {name: POSTGRES_DB, value: postgres}
+            - {name: PGDATA, value: /var/lib/postgresql/data/pgdata}
+            - name: POSTGRES_PASSWORD
+              valueFrom: {secretKeyRef: {name: internal, key: postgres}}
+          resources:
+            requests: {cpu: 100m, memory: 512Mi, ephemeral-storage: 512Mi}
+            limits: {cpu: "1", memory: 1Gi, ephemeral-storage: 5Gi}
+          readinessProbe:
+            exec: {command: [pg_isready, -h, "127.0.0.1", -U, postgres]}
+            periodSeconds: 10
+            timeoutSeconds: 4
+          volumeMounts:
+            - {name: data, mountPath: /var/lib/postgresql/data}
+      volumes:
+        - {name: data, emptyDir: {sizeLimit: 4Gi}}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: rabbit
+  namespace: firecrawl
+  annotations: {argocd.argoproj.io/sync-wave: "-1"}
+spec:
+  selector: {app: rabbit}
+  ports: [{port: 5672}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: rabbit
+  namespace: firecrawl
+  annotations: {argocd.argoproj.io/sync-wave: "-1"}
+spec:
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: rabbit}}
+  template:
+    metadata:
+      labels: {app: rabbit}
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      nodeSelector: {kubernetes.io/hostname: k3s-node-2}
+      securityContext: {runAsUser: 100, runAsGroup: 101, fsGroup: 101, runAsNonRoot: true, seccompProfile: {type: RuntimeDefault}}
+      containers:
+        - name: rabbit
+          image: docker.io/library/rabbitmq@sha256:8080b109cf21c965a4bc0015e93b1b64c07f435b1586a959990f7de742934b43 # 4-alpine
+          securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+          env:
+            - {name: TZ, value: Asia/Kolkata}
+            - {name: HOME, value: /var/lib/rabbitmq}
+            - {name: RABBITMQ_SERVER_ADDITIONAL_ERL_ARGS, value: "+S 2:2"}
+            - {name: RABBITMQ_DEFAULT_USER, value: firecrawl}
+            - name: RABBITMQ_DEFAULT_PASS
+              valueFrom: {secretKeyRef: {name: internal, key: rabbit}}
+          resources:
+            requests: {cpu: 100m, memory: 384Mi, ephemeral-storage: 128Mi}
+            limits: {cpu: "1", memory: 768Mi, ephemeral-storage: 2Gi}
+          readinessProbe: {tcpSocket: {port: 5672}, periodSeconds: 5}
+          volumeMounts:
+            - {name: data, mountPath: /var/lib/rabbitmq}
+      volumes:
+        - {name: data, emptyDir: {sizeLimit: 1Gi}}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: redis
+  namespace: firecrawl
+  annotations: {argocd.argoproj.io/sync-wave: "-1"}
+spec:
+  selector: {app: redis}
+  ports: [{port: 6379}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: redis
+  namespace: firecrawl
+  annotations: {argocd.argoproj.io/sync-wave: "-1"}
+spec:
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: redis}}
+  template:
+    metadata:
+      labels: {app: redis}
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      nodeSelector: {kubernetes.io/hostname: k3s-node-2}
+      securityContext: {runAsUser: 999, runAsGroup: 999, fsGroup: 999, runAsNonRoot: true, seccompProfile: {type: RuntimeDefault}}
+      containers:
+        - name: redis
+          image: docker.io/library/redis@sha256:7c001f908c1ff6b7cb87fabf75dce17abea4de0f4a4a1e26d94a43a7c2a4ddb2 # 8-alpine
+          securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+          env:
+            - {name: TZ, value: Asia/Kolkata}
+            - name: REDIS_PASSWORD
+              valueFrom: {secretKeyRef: {name: internal, key: redis}}
+          command: [sh, -ec]
+          args:
+            - |
+              umask 077
+              printf 'requirepass %s\n' "$REDIS_PASSWORD" > /data/redis.conf
+              exec redis-server /data/redis.conf --save "" --maxmemory 300mb --maxmemory-policy noeviction
+          resources:
+            requests: {cpu: 25m, memory: 128Mi, ephemeral-storage: 32Mi}
+            limits: {cpu: 500m, memory: 512Mi, ephemeral-storage: 256Mi}
+          readinessProbe: {tcpSocket: {port: 6379}, periodSeconds: 5}
+          volumeMounts:
+            - {name: data, mountPath: /data}
+      volumes:
+        - {name: data, emptyDir: {medium: Memory, sizeLimit: 1Mi}}
