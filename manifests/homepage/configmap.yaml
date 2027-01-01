@@ -499,7 +499,7 @@ data:
         - local inference:
             href: https://inference.techtronics.top
             icon: openai.png
-            description: Whisper Large V3 on Intel Arc
+            description: Qwen3-ASR 1.7B on Intel Arc
         - openchamber:
             href: https://openchamber.techtronics.top
             icon: si-openai

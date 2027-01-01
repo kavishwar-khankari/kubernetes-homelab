@@ -7,6 +7,8 @@ metadata:
     nginx.ingress.kubernetes.io/proxy-body-size: "100m"
     nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
     nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
+    nginx.ingress.kubernetes.io/proxy-buffering: "off"
+    nginx.ingress.kubernetes.io/proxy-request-buffering: "off"
 spec:
   ingressClassName: nginx-private
   tls:
@@ -17,6 +19,13 @@ spec:
       http:
         paths:
           # OpenWhispr WebM uploads must be converted before OVMS sees them.
+          - path: /v1/audio/transcriptions
+            pathType: Prefix
+            backend:
+              service:
+                name: ovms
+                port:
+                  name: stt-gateway
           - path: /v3/audio/transcriptions
             pathType: Prefix
             backend:

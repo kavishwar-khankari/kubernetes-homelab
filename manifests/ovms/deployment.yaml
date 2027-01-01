@@ -16,7 +16,7 @@ spec:
         app: ovms
       annotations:
         # Change to reload mounted gateway and model configuration.
-        homelab.techtronics.top/restarted-at: "2026-08-04T10:40:19Z"
+        homelab.techtronics.top/restarted-at: "2027-01-01T20:21:46Z"
         prometheus.io/scrape: "true"
         prometheus.io/path: /metrics
         prometheus.io/port: "8000"
@@ -38,7 +38,7 @@ spec:
           - 993  # render
       containers:
         - name: ovms
-          image: openvino/model_server@sha256:cc13f88dc249cb94ab30cab90286b0c72a329e3d605da497bd4e594c5d21af00  # 2026.2.1-gpu
+          image: openvino/model_server@sha256:aff9d040e3e5157a514763661cb03824a07f77e04b097720bb16391b696dd0a3  # 2026.5.1
           imagePullPolicy: IfNotPresent
           args:
             - --config_path
@@ -52,6 +52,9 @@ spec:
             - --metrics_enable
             - --log_level
             - INFO
+          env:
+            - name: OVMS_AUDIO_MAX_FILE_SIZE_BYTES
+              value: "104857600"
           ports:
             - name: api
               containerPort: 8000
@@ -80,7 +83,7 @@ spec:
               memory: 3Gi
             limits:
               cpu: "6"
-              memory: 10Gi
+              memory: 12Gi
               gpu.intel.com/xe: "1"
           volumeMounts:
             - name: models

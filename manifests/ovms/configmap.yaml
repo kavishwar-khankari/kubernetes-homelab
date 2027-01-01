@@ -9,6 +9,7 @@ data:
   download.py: |
     import json
     import os
+    import shutil
     from pathlib import Path
 
     from huggingface_hub import snapshot_download
@@ -16,15 +17,24 @@ data:
     root = Path("/models")
     complete = root / ".prepared.json"
     expected = {
-        "ovms": "2026.2.1",
-        "whisper": {
-            "served_name": "whisper-large-v3",
-            "repo": "OpenVINO/whisper-large-v3-fp16-ov",
-            "revision": "220761e60602a5ca694c409d5f424563b75d6820",
-            "path": "OpenVINO/whisper-large-v3-fp16-ov",
+        "ovms": "2026.5.1",
+        "qwen3-asr": {
+            "served_name": "qwen3-asr",
+            "repo": "OpenVINO/Qwen3-ASR-1.7B-fp16-ov",
+            "revision": "63af057676f11f7ebfadfd88c3dfbbf3e4430798",
+            "path": "OpenVINO/Qwen3-ASR-1.7B-fp16-ov",
         },
     }
     expected_json = json.dumps(expected, indent=2) + "\n"
+
+    # Remove stale model directories that are no longer served. Keep Whisper large-v3
+    # on disk until the Qwen3-ASR migration has been validated for rollback.
+    for stale in (
+        root / "OpenVINO" / "Qwen3.5-4B-int4-ov",
+        root / "OpenVINO" / "whisper-large-v3-turbo-fp16-ov",
+    ):
+        if stale.exists():
+            shutil.rmtree(stale)
 
     # Always write the desired marker so graph generation can distinguish a model change.
     if complete.exists() and json.loads(complete.read_text()) == expected:

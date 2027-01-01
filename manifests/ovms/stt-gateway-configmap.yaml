@@ -18,13 +18,19 @@ data:
     import httpx
     from fastapi import FastAPI, HTTPException, Request
     from fastapi.middleware.cors import CORSMiddleware
-    from fastapi.responses import JSONResponse
+    from fastapi.responses import JSONResponse, StreamingResponse
     from starlette.datastructures import UploadFile
 
     API_KEY = os.environ.get("STT_GATEWAY_API_KEY", "")
     OVMS_URL = os.environ.get("OVMS_URL", "http://127.0.0.1:8000").rstrip("/")
     MAX_UPLOAD_BYTES = int(os.environ.get("MAX_UPLOAD_BYTES", str(100 * 1024 * 1024)))
     CONVERSION_TIMEOUT_SECONDS = int(os.environ.get("CONVERSION_TIMEOUT_SECONDS", "120"))
+    SERVED_MODEL = "qwen3-asr"
+    LEGACY_MODEL_NAMES = {
+        "whisper-large-v3",
+        "whisper-large-v3-turbo",
+        "whisper-1",
+    }
 
 
     @asynccontextmanager
@@ -82,6 +88,25 @@ data:
             raise HTTPException(status_code=422, detail="unsupported or invalid audio")
 
 
+    async def stream_ovms_response(
+        response: httpx.Response,
+        client: httpx.AsyncClient,
+        audio,
+        directory: tempfile.TemporaryDirectory,
+    ):
+        try:
+            async for chunk in response.aiter_raw():
+                if chunk:
+                    yield chunk
+        except httpx.HTTPError:
+            yield b'data: {"type":"error","error":{"message":"transcription service unavailable"}}\n\n'
+        finally:
+            await response.aclose()
+            await client.aclose()
+            audio.close()
+            directory.cleanup()
+
+
     @app.get("/healthz")
     async def healthz() -> JSONResponse:
         try:
@@ -93,8 +118,9 @@ data:
         return JSONResponse(content={"status": "ok"})
 
 
+    @app.post("/v1/audio/transcriptions")
     @app.post("/v3/audio/transcriptions")
-    async def transcribe(request: Request) -> JSONResponse:
+    async def transcribe(request: Request):
         authorization = require_authorization(request)
         content_length = request.headers.get("content-length")
         if content_length:
@@ -110,25 +136,75 @@ data:
             raise HTTPException(status_code=400, detail="multipart field 'file' is required")
 
         fields = {key: value for key, value in form.multi_items() if key != "file" and isinstance(value, str)}
-        fields.setdefault("model", "whisper-large-v3")
+        fields.setdefault("model", SERVED_MODEL)
+        if fields["model"] in LEGACY_MODEL_NAMES:
+            fields["model"] = SERVED_MODEL
+        streaming = fields.get("stream", "").strip().lower() == "true"
 
-        with tempfile.TemporaryDirectory(prefix="stt-") as directory:
-            source = Path(directory) / "audio-input"
-            wav = Path(directory) / "audio.wav"
+        directory = tempfile.TemporaryDirectory(prefix="stt-")
+        source = Path(directory.name) / "audio-input"
+        wav = Path(directory.name) / "audio.wav"
+        try:
             await write_upload(upload, source)
             await convert_to_wav(source, wav)
+        except BaseException:
+            directory.cleanup()
+            raise
+
+        if streaming:
+            audio = wav.open("rb")
+            client = httpx.AsyncClient(timeout=httpx.Timeout(None, connect=30.0))
             try:
-                with wav.open("rb") as audio, httpx.Client(timeout=600.0) as client:
-                    # OVMS authenticates the forwarded request with the original token.
-                    response = await asyncio.to_thread(
-                        client.post,
-                        f"{OVMS_URL}/v3/audio/transcriptions",
-                        headers={"Authorization": authorization},
-                        data=fields,
-                        files={"file": ("audio.wav", audio, "audio/wav")},
-                    )
+                upstream_request = client.build_request(
+                    "POST",
+                    f"{OVMS_URL}/v1/audio/transcriptions",
+                    headers={"Authorization": authorization},
+                    data=fields,
+                    files={"file": ("audio.wav", audio, "audio/wav")},
+                )
+                upstream_response = await client.send(upstream_request, stream=True)
             except httpx.HTTPError:
+                await client.aclose()
+                audio.close()
+                directory.cleanup()
                 raise HTTPException(status_code=503, detail="transcription service unavailable")
+
+            if upstream_response.status_code >= 400:
+                await upstream_response.aread()
+                try:
+                    payload = upstream_response.json()
+                except ValueError:
+                    payload = {"error": {"message": "transcription service returned invalid JSON"}}
+                await upstream_response.aclose()
+                await client.aclose()
+                audio.close()
+                directory.cleanup()
+                return JSONResponse(status_code=upstream_response.status_code, content=payload)
+
+            return StreamingResponse(
+                stream_ovms_response(upstream_response, client, audio, directory),
+                media_type="text/event-stream",
+                headers={
+                    "Cache-Control": "no-cache",
+                    "X-Accel-Buffering": "no",
+                    "Connection": "keep-alive",
+                },
+            )
+
+        try:
+            with wav.open("rb") as audio, httpx.Client(timeout=600.0) as client:
+                # OVMS authenticates the forwarded request with the original token.
+                response = await asyncio.to_thread(
+                    client.post,
+                    f"{OVMS_URL}/v1/audio/transcriptions",
+                    headers={"Authorization": authorization},
+                    data=fields,
+                    files={"file": ("audio.wav", audio, "audio/wav")},
+                )
+        except httpx.HTTPError:
+            raise HTTPException(status_code=503, detail="transcription service unavailable")
+        finally:
+            directory.cleanup()
 
         try:
             payload = response.json()
