@@ -19,7 +19,7 @@ minio:
 distributor:
   replicas: 1
   resources:
-    requests: { cpu: 100m, memory: 128Mi }
+    requests: { cpu: 75m, memory: 128Mi }
     limits:   { cpu: 500m, memory: 512Mi }
   affinity:
     nodeAffinity:
@@ -237,6 +237,14 @@ alertmanager:
 
 overrides_exporter:
   replicas: 1
+  resources:
+    requests:
+      cpu: 25m
+
+rollout_operator:
+  resources:
+    requests:
+      cpu: 25m
 
 # ── S3 object storage (custom MinIO) ──
 mimir:
