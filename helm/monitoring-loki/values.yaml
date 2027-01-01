@@ -31,11 +31,11 @@ singleBinary:
           name: minio-secrets
           key: root-password
   resources:
-    requests: { cpu: 300m, memory: 1Gi }
+    requests: { cpu: 175m, memory: 1Gi }
     limits:   { cpu: 1,     memory: 2Gi }
   persistence:
     enabled: true
-    size: 20Gi
+    size: 15Gi
     storageClass: longhorn
   affinity:
     nodeAffinity:
